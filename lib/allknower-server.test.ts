@@ -335,6 +335,27 @@ describe("allknower-server", () => {
       }
     });
 
+    it("throws ServiceError RATE_LIMITED with Retry-After when AllKnower returns 429", async () => {
+      mockFetch.mockResolvedValueOnce(
+        new Response(JSON.stringify({ message: "Too many requests. Please try again later." }), {
+          status: 429,
+          headers: { "Content-Type": "application/json", "Retry-After": "7" },
+        }),
+      );
+
+      try {
+        await loginAllKnower(url, "a@b.com", "pass");
+        expect.unreachable("expected RATE_LIMITED");
+      } catch (err) {
+        expect(err).toBeInstanceOf(ServiceError);
+        const serviceError = err as ServiceError;
+        expect(serviceError.code).toBe("RATE_LIMITED");
+        expect(serviceError.httpStatus).toBe(429);
+        expect(serviceError.message).toContain("Try again in 7 seconds");
+        expect(new Headers(serviceError.headers).get("Retry-After")).toBe("7");
+      }
+    });
+
     it("throws ServiceError UNREACHABLE on network error", async () => {
       mockFetch.mockRejectedValueOnce(new TypeError("fetch failed"));
 

@@ -127,6 +127,7 @@ async function akPublicFetch(url: string, path: string, init: RequestInit = {}):
  * @param email - Account email address
  * @param password - Account password
  * @returns An object with `token` containing the session token and `user` containing the authenticated user object or `null`
+ * @throws ServiceError("RATE_LIMITED", 429, ...) if the server rate-limits login attempts
  * @throws ServiceError("UNAUTHORIZED", 401, ...) if the credentials are rejected by the server
  * @throws ServiceError("SERVICE_ERROR", 502, ...) if the response does not include a session token
  */
@@ -141,6 +142,25 @@ export async function loginAllKnower(
     body: JSON.stringify({ email, password }),
     signal: AbortSignal.timeout(8000),
   });
+  if (res.status === 429) {
+    const retryAfter = res.headers.get("retry-after");
+    const body = await res.text().catch(() => "");
+    let message = "Too many login attempts. Please try again later.";
+    try {
+      const parsed = JSON.parse(body) as { message?: unknown };
+      if (typeof parsed.message === "string" && parsed.message.length > 0) {
+        message = parsed.message;
+      }
+    } catch {
+      // Keep the default message when AllKnower returns non-JSON.
+    }
+    if (retryAfter && /^\d+$/.test(retryAfter)) {
+      message = `${message} Try again in ${retryAfter} seconds.`;
+    }
+    const headers = new Headers();
+    if (retryAfter) headers.set("Retry-After", retryAfter);
+    throw new ServiceError("RATE_LIMITED", 429, message, headers);
+  }
   if (!res.ok) {
     const body = await res.text().catch(() => "");
     throw new ServiceError("UNAUTHORIZED", 401, `AllKnower login failed (${res.status})${body ? `: ${body}` : ""}`);

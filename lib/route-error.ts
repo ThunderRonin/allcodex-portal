@@ -4,6 +4,7 @@ export type ServiceErrorCode =
   | "NOT_CONFIGURED"
   | "UNAUTHORIZED"
   | "FORBIDDEN"
+  | "RATE_LIMITED"
   | "UNREACHABLE"
   | "SERVICE_ERROR";
 
@@ -12,6 +13,7 @@ export class ServiceError extends Error {
     public readonly code: ServiceErrorCode,
     public readonly httpStatus: number,
     message: string,
+    public readonly headers?: HeadersInit,
   ) {
     super(message);
     this.name = "ServiceError";
@@ -23,7 +25,7 @@ export function handleRouteError(err: unknown): NextResponse {
   if (err instanceof ServiceError) {
     return NextResponse.json(
       { error: err.code, message: err.message },
-      { status: err.httpStatus },
+      { status: err.httpStatus, headers: err.headers },
     );
   }
   const msg = String(err);

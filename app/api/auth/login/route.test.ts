@@ -16,6 +16,7 @@ vi.mock('../_shared', () => ({
 
 import { loginAllKnower, assertAllKnowerOwner } from '@/lib/allknower-server';
 import { setAllKnowerSessionCookies } from '../_shared';
+import { ServiceError } from '@/lib/route-error';
 
 describe('/api/auth/login', () => {
   beforeEach(() => {
@@ -36,6 +37,24 @@ describe('/api/auth/login', () => {
     expect(res.status).toBe(200);
     expect(assertAllKnowerOwner).toHaveBeenCalledWith({ url: 'http://localhost:3001', token: 'owner-token' });
     expect(setAllKnowerSessionCookies).toHaveBeenCalled();
+  });
+
+  it('surfaces rate limiting as 429 with Retry-After instead of 401', async () => {
+    vi.mocked(loginAllKnower).mockRejectedValue(
+      new ServiceError('RATE_LIMITED', 429, 'Too many requests. Try again in 7 seconds.', { 'Retry-After': '7' }),
+    );
+
+    const req = new MockNextRequest('http://localhost/api/auth/login', {
+      method: 'POST',
+      body: { email: 'owner@example.com', password: 'secret' },
+    }) as any;
+
+    const res = await POST(req) as any;
+
+    expect(res.status).toBe(429);
+    expect(res.body.error).toBe('RATE_LIMITED');
+    expect(res.headers.get('Retry-After')).toBe('7');
+    expect(setAllKnowerSessionCookies).not.toHaveBeenCalled();
   });
 
   it('rejects non-owner login and does not set cookies', async () => {

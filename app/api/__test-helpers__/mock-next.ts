@@ -52,10 +52,12 @@ export function setupNextServerMock() {
           delete: vi.fn(),
           get: vi.fn(),
         };
+        const headers = new Map<string, string>(Object.entries(init?.headers || {}).map(([k, v]) => [k, String(v)]));
         return {
           status: init?.status ?? 200,
           body,
           cookies,
+          headers,
         };
       }
 
