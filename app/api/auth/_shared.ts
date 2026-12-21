@@ -1,13 +1,16 @@
 import { NextResponse } from "next/server";
+import { isCookieSecure } from "@/lib/cookie-security";
 import { validateAllKnowerUrl } from "@/lib/url-validation";
 
-export const AUTH_COOKIE_OPTS = {
-  httpOnly: true,
-  sameSite: "lax" as const,
-  path: "/",
-  secure: process.env.NODE_ENV === "production",
-  maxAge: 60 * 60 * 24 * 30,
-};
+export function getAuthCookieOpts() {
+  return {
+    httpOnly: true,
+    sameSite: "lax" as const,
+    path: "/",
+    secure: isCookieSecure(),
+    maxAge: 60 * 60 * 24 * 30,
+  };
+}
 
 /**
  * Resolve and validate the AllKnower URL from an explicit value or the environment.
@@ -37,8 +40,9 @@ export function setAllKnowerSessionCookies(
   url: string,
   token: string,
 ) {
-  response.cookies.set("allknower_url", url, AUTH_COOKIE_OPTS);
-  response.cookies.set("allknower_token", token, AUTH_COOKIE_OPTS);
+  const opts = getAuthCookieOpts();
+  response.cookies.set("allknower_url", url, opts);
+  response.cookies.set("allknower_token", token, opts);
 }
 
 /**

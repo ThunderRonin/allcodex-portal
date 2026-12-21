@@ -1,14 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
+import { isCookieSecure } from "@/lib/cookie-security";
 
 const COOKIE_NAME = "lore_root_note_id";
-const COOKIE_OPTS = {
-  httpOnly: true,
-  sameSite: "lax" as const,
-  path: "/",
-  secure: process.env.NODE_ENV === "production",
-  maxAge: 60 * 60 * 24 * 30, // 30 days
-};
 
 export async function GET() {
   const jar = await cookies();
@@ -22,6 +16,12 @@ export async function PUT(req: NextRequest) {
     return NextResponse.json({ error: "loreRootNoteId must be a string" }, { status: 400 });
   }
   const jar = await cookies();
-  jar.set(COOKIE_NAME, loreRootNoteId.trim(), COOKIE_OPTS);
+  jar.set(COOKIE_NAME, loreRootNoteId.trim(), {
+    httpOnly: true,
+    sameSite: "lax" as const,
+    path: "/",
+    secure: isCookieSecure(),
+    maxAge: 60 * 60 * 24 * 30,
+  });
   return NextResponse.json({ ok: true });
 }
