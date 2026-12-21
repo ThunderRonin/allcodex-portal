@@ -339,7 +339,7 @@ describe("allknower-server", () => {
       mockFetch.mockResolvedValueOnce(
         new Response(JSON.stringify({ message: "Too many requests. Please try again later." }), {
           status: 429,
-          headers: { "Content-Type": "application/json", "Retry-After": "7" },
+          headers: { "Content-Type": "application/json", "X-Retry-After": "7" },
         }),
       );
 

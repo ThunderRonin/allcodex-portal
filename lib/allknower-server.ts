@@ -143,7 +143,7 @@ export async function loginAllKnower(
     signal: AbortSignal.timeout(8000),
   });
   if (res.status === 429) {
-    const retryAfter = res.headers.get("retry-after");
+    const retryAfter = res.headers.get("retry-after") ?? res.headers.get("x-retry-after");
     const body = await res.text().catch(() => "");
     let message = "Too many login attempts. Please try again later.";
     try {
