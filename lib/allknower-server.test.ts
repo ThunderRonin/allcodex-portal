@@ -302,6 +302,20 @@ describe("allknower-server", () => {
         `${url}/api/auth/sign-in/email`,
         expect.objectContaining({ method: "POST" }),
       );
+      const headers = new Headers((mockFetch.mock.calls[0][1] as RequestInit).headers);
+      expect(headers.get("x-forwarded-for")).toBeNull();
+    });
+
+    it("forwards a resolved client IP to AllKnower", async () => {
+      mockFetch.mockResolvedValueOnce(
+        makeAuthResponse("tok_abc123", { user: { id: "u1" } })
+      );
+
+      await loginAllKnower(url, "alice@example.com", "secret", "203.0.113.7");
+
+      const headers = new Headers((mockFetch.mock.calls[0][1] as RequestInit).headers);
+      expect(headers.get("x-forwarded-for")).toBe("203.0.113.7");
+      expect(headers.get("origin")).toBe(url);
     });
 
     it("throws ServiceError UNAUTHORIZED when response is not ok", async () => {

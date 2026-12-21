@@ -30,12 +30,17 @@ describe('/api/config/allknower-login', () => {
     it('handles successful login and sets cookie', async () => {
       mockLoginAllKnower.mockResolvedValue({ token: 'new-ak-token', user: { id: '1', email: 'u' } });
 
-      const req = new MockNextRequest('http://localhost/api/config/allknower-login', { method: 'POST', body: { url: 'http://loc:30', email: 'u', password: 'p' } }) as any;
+      const req = new MockNextRequest('http://localhost/api/config/allknower-login', {
+        method: 'POST',
+        body: { url: 'http://loc:30', email: 'u', password: 'p' },
+        headers: { 'x-portal-client-ip': '203.0.113.8' },
+      }) as any;
       const res = await POST(req) as any;
 
       expect(res.status).toBe(200);
       expect(res.cookies.set).toHaveBeenCalledWith('allknower_url', 'http://loc:30', expect.any(Object));
       expect(res.cookies.set).toHaveBeenCalledWith('allknower_token', 'new-ak-token', expect.any(Object));
+      expect(mockLoginAllKnower).toHaveBeenCalledWith('http://loc:30', 'u', 'p', '203.0.113.8');
     });
 
     it('handles login failure', async () => {

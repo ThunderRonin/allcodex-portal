@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { assertAllKnowerOwner, loginAllKnower } from "@/lib/allknower-server";
+import { getPortalClientIp } from "@/lib/client-ip";
 import { handleRouteError, ServiceError } from "@/lib/route-error";
 import { resolveAllKnowerUrl, setAllKnowerSessionCookies } from "../_shared";
 
@@ -25,7 +26,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const { token, user } = await loginAllKnower(allknowerUrl, email, password);
+    const { token, user } = await loginAllKnower(allknowerUrl, email, password, getPortalClientIp(req));
     try {
       await assertAllKnowerOwner({ url: allknowerUrl, token });
     } catch (err) {

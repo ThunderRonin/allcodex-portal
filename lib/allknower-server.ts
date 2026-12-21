@@ -135,10 +135,13 @@ export async function loginAllKnower(
   url: string,
   email: string,
   password: string,
+  clientIp?: string | null,
 ): Promise<{ token: string; user: unknown }> {
+  const headers: Record<string, string> = { Origin: url };
+  if (clientIp) headers["X-Forwarded-For"] = clientIp;
   const res = await akPublicFetch(url, "/api/auth/sign-in/email", {
     method: "POST",
-    headers: { Origin: url },
+    headers,
     body: JSON.stringify({ email, password }),
     signal: AbortSignal.timeout(8000),
   });

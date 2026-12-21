@@ -4,12 +4,14 @@ export class MockNextRequest {
   public url: string;
   public nextUrl: { searchParams: URLSearchParams };
   public method: string;
+  public headers: Headers;
   private _body: any;
 
-  constructor(url: string = 'http://localhost', options: { method?: string; body?: any } = {}) {
+  constructor(url: string = 'http://localhost', options: { method?: string; body?: any; headers?: HeadersInit } = {}) {
     this.url = url;
     this.nextUrl = new URL(url) as any;
     this.method = options.method || 'GET';
+    this.headers = new Headers(options.headers);
     this._body = options.body;
   }
 

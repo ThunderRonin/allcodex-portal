@@ -72,4 +72,45 @@ describe('/api/auth/login', () => {
     expect(res.body.error).toBe('FORBIDDEN');
     expect(setAllKnowerSessionCookies).not.toHaveBeenCalled();
   });
+
+  it('forwards resolved client IP to AllKnower', async () => {
+    vi.mocked(loginAllKnower).mockResolvedValue({ token: 'owner-token', user: { id: 'owner-1' } });
+    vi.mocked(assertAllKnowerOwner).mockResolvedValue({ ok: true, user: { id: 'owner-1' } });
+
+    const req = new MockNextRequest('http://localhost/api/auth/login', {
+      method: 'POST',
+      body: { email: 'owner@example.com', password: 'secret' },
+      headers: { 'x-portal-client-ip': '203.0.113.7' },
+    }) as any;
+
+    const res = await POST(req) as any;
+
+    expect(res.status).toBe(200);
+    expect(loginAllKnower).toHaveBeenCalledWith(
+      'http://localhost:3001',
+      'owner@example.com',
+      'secret',
+      '203.0.113.7',
+    );
+  });
+
+  it('does not trust raw X-Forwarded-For without the server-resolved header', async () => {
+    vi.mocked(loginAllKnower).mockResolvedValue({ token: 'owner-token', user: { id: 'owner-1' } });
+    vi.mocked(assertAllKnowerOwner).mockResolvedValue({ ok: true, user: { id: 'owner-1' } });
+
+    const req = new MockNextRequest('http://localhost/api/auth/login', {
+      method: 'POST',
+      body: { email: 'owner@example.com', password: 'secret' },
+      headers: { 'x-forwarded-for': '198.51.100.9' },
+    }) as any;
+
+    await POST(req);
+
+    expect(loginAllKnower).toHaveBeenCalledWith(
+      'http://localhost:3001',
+      'owner@example.com',
+      'secret',
+      null,
+    );
+  });
 });
